@@ -1,67 +1,3 @@
-name: CI
-
-on:
-  push:
-    branches: ["**"]
-  pull_request:
-  workflow_dispatch:
-
-env:
-  CARGO_TERM_COLOR: always
-  # Fail fast on warnings so formatting/lint gates stay meaningful.
-  RUSTFLAGS: "-D warnings"
-
-jobs:
-  fmt:
-    name: Format
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all -- --check
-
-  clippy:
-    name: Clippy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --all-targets -- -D warnings
-
-  test:
-    name: Test (${{ matrix.os }})
-    needs: [fmt, clippy]
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --locked --all-targets
-      - run: cargo test --locked
-      - run: cargo build --locked --release
-
-  # OnceLock requires Rust 1.70 or newer.
-  msrv:
-    name: MSRV (1.70)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.70.0
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo check --locked
-
-  # Release artifacts are built in the test job.
-  # Tag-triggered packaging and artifact upload can be added later.
 
 name: CI
 
@@ -73,8 +9,6 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # Fail fast on warnings so formatting/lint gates stay meaningful.
-  RUSTFLAGS: "-D warnings"
 
 jobs:
   fmt:
@@ -82,48 +16,71 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all -- --check
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
 
   clippy:
     name: Clippy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
 
   test:
     name: Test (${{ matrix.os }})
     needs: [fmt, clippy]
+
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+
     runs-on: ${{ matrix.os }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo build --locked --all-targets
-      - run: cargo test --locked
-      - run: cargo build --locked --release
 
-  # OnceLock requires Rust 1.70 or newer.
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build debug
+        run: cargo build --locked --all-targets
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release
+        run: cargo build --locked --release
+
   msrv:
-    name: MSRV (1.70)
+    name: MSRV (Rust 1.70)
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.70.0
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo check --locked
 
-  # Release artifacts are built in the test job.
-  # Tag-triggered packaging and artifact upload can be added later.
+      - uses: dtolnay/rust-toolchain@1.70.0
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check minimum supported Rust version
+        run: cargo check --locked

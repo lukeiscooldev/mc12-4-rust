@@ -1,3 +1,4 @@
+
 name: Android
 
 on:
@@ -22,6 +23,10 @@ jobs:
   apk:
     name: Build APK
     runs-on: ubuntu-latest
+
+    env:
+      PREFIX: /usr/local
+
     steps:
       - uses: actions/checkout@v4
 
@@ -31,31 +36,31 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Rust (Android targets)
+      - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            .
-            client-android/rust-jni
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools"
 
-      - name: Install SDK packages
+      - name: Install Android SDK packages
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264" > /dev/null
+          sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.3.11579264"
+
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: ./client-android/build-apk.sh
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: minecraft-rs-apk

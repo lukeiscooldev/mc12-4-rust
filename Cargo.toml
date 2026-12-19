@@ -1,0 +1,21 @@
+[package]
+name = "minecraft-rs"
+version = "0.1.0"
+edition = "2021"
+description = "A Rust reimplementation of Minecraft Java Edition 1.12.2"
+license = "Apache-2.0"
+
+[dependencies]
+# Intentionally empty: no external dependencies for the core simulation.
+# Networking (1.12.2 protocol) and rendering backends may add crates later.
+
+[lib]
+name = "minecraft_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "minecraft-rs"
+path = "src/main.rs"
+
+[profile.dev]
+opt-level = 1
